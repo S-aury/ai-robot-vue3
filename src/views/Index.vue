@@ -1,43 +1,44 @@
 <template>
-  <div class="h-screen max-w-3xl mx-auto relative">
+  <div class="h-screen flex flex-col overflow-y-auto" ref="chatContainer">
     <!-- 聊天记录区域 -->
-    <div class="overflow-y-auto pb-24 pt-4 px-4">
-       <!-- 遍历聊天记录 -->
-       <template v-for="(chat, index) in chatList" :key="index">
-          <!-- 用户提问消息（靠右） -->
-          <div v-if="chat.role === 'user'" class="flex justify-end mb-4">
-            <div class="quesiton-container">
-              <p>{{ chat.content }}</p>
-            </div>
+    <div class="flex-1 max-w-3xl mx-auto pb-24 pt-4 px-4">
+      <!-- 遍历聊天记录 -->
+      <template v-for="(chat, index) in chatList" :key="index">
+        <!-- 用户提问消息（靠右） -->
+        <div v-if="chat.role === 'user'" class="flex justify-end mb-4">
+          <div class="quesiton-container">
+            <p>{{ chat.content }}</p>
           </div>
+        </div>
 
         <!-- 大模型回复消息（靠左） -->
         <div v-else class="flex mb-4">
-            <!-- 头像 -->
-            <div class="shrink-0 mr-3">
-              <div class="w-8 h-8 rounded-full flex items-center justify-center border border-gray-200">
-                <SvgIcon name="deepseek-logo" customCss="w-5 h-5"></SvgIcon>
-              </div>
-            </div>
-            <!-- 回复的内容 -->
-            <div class="p-1 max-w-[80%] mb-2">
-              <p>{{ chat.content }}</p>
+          <!-- 头像 -->
+          <div class="shrink-0 mr-3">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center border border-gray-200">
+              <SvgIcon name="deepseek-logo" customCss="w-5 h-5"></SvgIcon>
             </div>
           </div>
-        </template>
+          <!-- 回复的内容 -->
+          <div class="p-1 max-w-[80%] mb-2">
+            <p>{{ chat.content }}</p>
+          </div>
+        </div>
+      </template>
     </div>
     <!-- 提问输入框 -->
-    <div class="absolute bottom-0 left-0 w-full mb-5">
+    <div class="sticky max-w-3xl mx-auto bg-white bottom-0 left-0 w-full">
       <div class="bg-gray-100 rounded-3xl px-4 py-3 mx-4 border border-gray-200 flex flex-col">
         <textarea v-model="message" placeholder="给AI 机器人发送消息"
           class="bg-transparent border-none outline-none w-full text-sm resize-none min-h-[24px]" rows="2"
-          @input="autoResize" ref="textareaRef">
+          @input="autoResize" @keydown.enter.prevent="sendMessage" ref="textareaRef">
     </textarea>
 
         <!-- 发送按钮 -->
         <div class="flex justify-end">
-          <button @click="sendMessage"
-            class="flex items-center justify-center bg-[#4d6bfe] rounded-full w-8 h-8 border border-[#4d6bfe] hover:bg-[#3b5bef] transition-colors">
+          <button @click="sendMessage" :disabled="!message.trim()" class="flex items-center justify-center bg-[#4d6bfe] rounded-full w-8 h-8 border border-[#4d6bfe] hover:bg-[#3b5bef] transition-colors 
+          disabled:opacity-50
+          disabled:cursor-not-allowed">
             <SvgIcon name="up-arrow" customCss="w-5 h-5 text-white"></SvgIcon>
           </button>
         </div>
@@ -49,8 +50,11 @@
 </template>
 
 <script setup>
-import { ref, onBeforeUnmount } from 'vue';
+import { ref, onBeforeUnmount, nextTick } from 'vue';
 import SvgIcon from '@/components/SvgIcon.vue'
+
+// 聊天容器引用
+const chatContainer = ref(null)
 
 // SSE 连接
 let eventSource = null;
@@ -66,7 +70,14 @@ const autoResize = () => {
   const textarea = textareaRef.value;
   if (textarea) { // 若文本域存在
     textarea.style.height = 'auto'; // 1. 先将高度重置为 'auto'
-    textarea.style.height = textarea.scrollHeight + 'px'; // 2. 再设置为内容的实际高度
+    
+     // 计算新高度，但最大不超过 300px
+     const newHeight = Math.min(textarea.scrollHeight, 300);
+    textarea.style.height = newHeight + 'px';
+    
+    // 如果内容超出 300px，则启用滚动
+    textarea.style.overflowY = textarea.scrollHeight > 300 ? 'auto' : 'hidden';
+
   }
 };
 
@@ -110,6 +121,9 @@ const sendMessage = async () => {
 
         // 更新最后一条消息
         chatList.value[chatList.value.length - 1].content = responseText;
+
+        // 滚动到底部
+        scrollToBottom()
       }
     }
 
@@ -125,12 +139,18 @@ const sendMessage = async () => {
 
       // 关闭 SSE
       closeSSE()
+
+      // 滚动到底部
+      scrollToBottom()
     }
 
   } catch (error) {
     console.error('发送消息错误: ', error)
     // 提示用户 “请求出错”
     chatList.value[chatList.value.length - 1].content = '抱歉，请求出错了，请稍后重试。';
+
+    // 滚动到底部
+    scrollToBottom()
   }
 
 }
@@ -148,6 +168,16 @@ onBeforeUnmount(() => {
   closeSSE()
 })
 
+// 滚动到底部
+const scrollToBottom = async () => {
+  await nextTick() // 等待 Vue.js 完成 DOM 更新
+  if (chatContainer.value) { // 若容器存在
+    // 将容器的滚动条位置设置到最底部
+    const container = chatContainer.value;
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
 </script>
 
 <style scoped>
@@ -163,5 +193,11 @@ onBeforeUnmount(() => {
   border-radius: 14px;
   max-width: calc(100% - 48px);
   position: relative;
+}
+
+/* 聊天内容区域样式 */
+.overflow-y-auto {
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  /* 自定义滚动条颜色 */
 }
 </style>
