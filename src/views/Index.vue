@@ -20,8 +20,8 @@
             </div>
           </div>
           <!-- 回复的内容 -->
-          <div class="p-1 max-w-[80%] mb-2">
-            <p>{{ chat.content }}</p>
+          <div class="p-1 mb-2 max-w-[90%]">
+            <StreamMarkdownRender :content="chat.content" />
           </div>
         </div>
       </template>
@@ -30,7 +30,7 @@
     <div class="sticky max-w-3xl mx-auto bg-white bottom-0 left-0 w-full">
       <div class="bg-gray-100 rounded-3xl px-4 py-3 mx-4 border border-gray-200 flex flex-col">
         <textarea v-model="message" placeholder="给AI 机器人发送消息"
-          class="bg-transparent border-none outline-none w-full text-sm resize-none min-h-[24px]" rows="2"
+          class="bg-transparent border-none outline-none w-full text-sm resize-none min-h-6" rows="2"
           @input="autoResize" @keydown.enter.prevent="sendMessage" ref="textareaRef">
     </textarea>
 
@@ -52,6 +52,7 @@
 <script setup>
 import { ref, onBeforeUnmount, nextTick } from 'vue';
 import SvgIcon from '@/components/SvgIcon.vue'
+import StreamMarkdownRender from '@/components/StreamMarkdownRender.vue'
 
 // 聊天容器引用
 const chatContainer = ref(null)
@@ -70,11 +71,11 @@ const autoResize = () => {
   const textarea = textareaRef.value;
   if (textarea) { // 若文本域存在
     textarea.style.height = 'auto'; // 1. 先将高度重置为 'auto'
-    
-     // 计算新高度，但最大不超过 300px
-     const newHeight = Math.min(textarea.scrollHeight, 300);
+
+    // 计算新高度，但最大不超过 300px
+    const newHeight = Math.min(textarea.scrollHeight, 300);
     textarea.style.height = newHeight + 'px';
-    
+
     // 如果内容超出 300px，则启用滚动
     textarea.style.overflowY = textarea.scrollHeight > 300 ? 'auto' : 'hidden';
 
