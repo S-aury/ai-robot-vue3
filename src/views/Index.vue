@@ -115,13 +115,15 @@ const sendMessage = async () => {
 
     // 处理消息事件
     eventSource.onmessage = (event) => {
-      console.log('接收到数据: ', event.data)
+      console.log('接收到数据: ' + event.data + '---')
       if (event.data) { // 若响应数据不为空
+        // 解析 JSON
+        let response = JSON.parse(event.data)
         // 持续追加流式回答
-        responseText += event.data;
+        responseText += response.v
 
         // 更新最后一条消息
-        chatList.value[chatList.value.length - 1].content = responseText;
+        chatList.value[chatList.value.length - 1].content = responseText
 
         // 滚动到底部
         scrollToBottom()
